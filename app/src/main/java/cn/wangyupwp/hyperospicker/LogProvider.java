@@ -37,7 +37,9 @@ public final class LogProvider extends ContentProvider {
         } else {
             caller = null;
         }
-        LogStore.get(context).record(source, event, caller, label);
+        String detail = extras == null ? null : extras.getString(PickerLog.DETAIL);
+        String trace = extras == null ? null : PickerTrace.clean(extras.getString(PickerLog.TRACE));
+        LogStore.get(context).record(source, event, caller, label, PickerLog.cleanDetail(detail), trace);
         return Bundle.EMPTY;
     }
 

@@ -21,7 +21,10 @@ final class PickerLog {
     static final String RECORD = "record";
     static final String CALLER_PACKAGE = "caller_package";
     static final String CALLER_LABEL = "caller_label";
+    static final String DETAIL = "detail";
+    static final String TRACE = "trace";
     private static final Pattern PACKAGE_NAME = Pattern.compile("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*");
+    private static final Pattern DETAIL_TOKEN = Pattern.compile("[A-Za-z0-9_$]+(?:\\.[A-Za-z0-9_$]+)*");
     private static final Pattern LABEL_BREAKS = Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+");
     private static final Uri ENDPOINT = Uri.parse("content://cn.wangyupwp.hyperospicker.events");
     private static final AtomicBoolean WRITE_FAILED = new AtomicBoolean();
@@ -60,15 +63,16 @@ final class PickerLog {
         return null;
     }
 
-    static void record(Context source, String callerPackage, Event event) {
+    static void record(Context source, String callerPackage, Event event, String detail, String trace) {
         try {
             Context application = source.getApplicationContext();
             if (application != null) {
                 WRITER.execute(() -> {
                     try {
-                        Bundle callerInfo = null;
+                        Bundle callerInfo = new Bundle(4);
+                        callerInfo.putString(DETAIL, detail);
+                        callerInfo.putString(TRACE, trace);
                         if (isPackageName(callerPackage)) {
-                            callerInfo = new Bundle(2);
                             callerInfo.putString(CALLER_PACKAGE, callerPackage);
                             callerInfo.putString(CALLER_LABEL, applicationLabel(application, callerPackage));
                         }
@@ -85,6 +89,10 @@ final class PickerLog {
 
     static boolean isPackageName(String value) {
         return value != null && value.length() <= 255 && PACKAGE_NAME.matcher(value).matches();
+    }
+
+    static String cleanDetail(String detail) {
+        return detail != null && detail.length() <= 255 && DETAIL_TOKEN.matcher(detail).matches() ? detail : null;
     }
 
     static String cleanLabel(String value) {
