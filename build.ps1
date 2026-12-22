@@ -25,6 +25,11 @@ $androidJar = Join-Path $sdk 'platforms/android-36/android.jar'
 $java = Join-Path $env:JAVA_HOME 'bin'
 $source = Join-Path $PSScriptRoot 'app/src/main'
 $build = Join-Path $PSScriptRoot 'build'
+$versionCode = 15
+$versionName = '1.7.3'
+$variant = if ($KeyStore) { 'release' } else { 'debug' }
+$apkDirectory = Join-Path $build "apk/$variant"
+$apkName = if ($KeyStore) { "HyperOSPicker-$versionName.apk" } else { "HyperOSPicker-$versionName-debug.apk" }
 $apiArchive = Join-Path $build 'deps/api-102.0.0.aar'
 $apiJar = Join-Path $build 'deps/libxposed-api.jar'
 $apiHash = '423484A6E1807E7A423C4B88FCD8176D104318259D91791877FED88FE91479D0'
@@ -71,7 +76,7 @@ try {
     Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @('compile','--dir',(Join-Path $source 'res'),'-o',$resources)
     Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @('link','--manifest',(Join-Path $source 'AndroidManifest.xml'),
         '-I',$androidJar,'--java',$generated,'--min-sdk-version','33','--target-sdk-version','36',
-        '--version-code','15','--version-name','1.7.3','-o',$unsigned,$resources)
+        '--version-code',$versionCode,'--version-name',$versionName,'-o',$unsigned,$resources)
 
     $sources = @(Get-ChildItem -Recurse -File -Filter '*.java' -Path (Join-Path $source 'java'),$generated |
         ForEach-Object { $_.FullName })
@@ -85,6 +90,8 @@ try {
     try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
             $archive, (Join-Path $scratch 'classes.dex'), 'classes.dex') | Out-Null
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive, (Join-Path $PSScriptRoot 'LICENSE'), 'META-INF/LICENSE') | Out-Null
         foreach ($file in @('java_init.list','scope.list','module.prop')) {
             $entry = "META-INF/xposed/$file"
             [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
@@ -95,8 +102,13 @@ try {
     }
 
     if (-not $KeyStore) {
-        $keystore = Join-Path $build 'local-debug.jks'
+        $keystore = Join-Path $build 'keys/local-debug.jks'
+        $legacyKey = Join-Path $build 'local-debug.jks'
+        if (!(Test-Path -LiteralPath $keystore) -and (Test-Path -LiteralPath $legacyKey)) {
+            $keystore = $legacyKey
+        }
         if (-not (Test-Path -LiteralPath $keystore)) {
+            New-Item -ItemType Directory -Force (Split-Path -Parent $keystore) | Out-Null
             Invoke-BuildTool (Join-Path $java 'keytool.exe') @('-genkeypair','-keystore',$keystore,
                 '-storepass','android','-keypass','android','-alias','androiddebugkey','-keyalg','RSA',
                 '-keysize','2048','-validity','10000','-dname','CN=Android Debug,O=Android,C=US')
@@ -125,9 +137,14 @@ try {
             throw 'The APK signing certificate did not match the expected fingerprint.'
         }
     }
-    $output = Join-Path $build 'HyperOSPicker.apk'
+    New-Item -ItemType Directory -Force $apkDirectory | Out-Null
+    $output = Join-Path $apkDirectory $apkName
     Copy-Item -LiteralPath $apk -Destination $output -Force
-    Write-Output $output
+    # Keep the original output path for scripts that consume the latest build.
+    $latest = Join-Path $build 'HyperOSPicker.apk'
+    Copy-Item -LiteralPath $apk -Destination $latest -Force
+    Write-Host $output
+    Write-Output $latest
 } finally {
     $resolvedBuild = (Resolve-Path -LiteralPath $build).Path
     $resolvedScratch = (Resolve-Path -LiteralPath $scratch).Path

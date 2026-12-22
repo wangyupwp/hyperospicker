@@ -33,7 +33,15 @@ $env:ANDROID_HOME = 'C:\Android\Sdk'
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-生成的 APK 位于 `build/HyperOSPicker.apk`。构建脚本仅启用 APK Signature Scheme v3，并在验证签名后输出 APK。未指定密钥库时使用项目本地的调试密钥。
+构建脚本仅启用 V3 签名，验证通过后按版本号保存 APK。下表以 1.7.3 为例。
+
+| 路径 | 用途 |
+| --- | --- |
+| `build/apk/release/HyperOSPicker-1.7.3.apk` | 使用指定密钥库签名的安装包 |
+| `build/apk/debug/HyperOSPicker-1.7.3-debug.apk` | 使用本地调试密钥签名的安装包 |
+| `build/HyperOSPicker.apk` | 最近一次成功构建的副本，供已有脚本使用 |
+| `build/deps/` | 编译依赖缓存 |
+| `build/keys/local-debug.jks` | 新项目自动生成的调试密钥。已有项目也可沿用 `build/local-debug.jks` |
 
 发布时可用自己的密钥库签名。请替换示例中的路径和别名，并在本地终端按提示输入密码。
 
@@ -43,4 +51,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -KeyStore 'C:\ke
 
 同一包名的后续版本要使用相同的签名密钥才能覆盖安装。请将密钥库和密码保存在仓库之外。
 
-项目采用 [GPL-3.0](LICENSE)。
+## 许可证
+
+本项目采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。该许可证允许符合条件的使用者修改、分发和商用，并对 Anthropic 及相关主体设有限制。再分发时请保留版权声明、许可声明和第 2 节条款。详见 [MITNC 上游说明](https://github.com/the-shop/mitnc)。
