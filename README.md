@@ -53,4 +53,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -KeyStore 'C:\ke
 
 ## 许可证
 
-本项目采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。该许可证允许符合条件的使用者修改、分发和商用，并对 Anthropic 及相关主体设有限制。再分发时请保留版权声明、许可声明和第 2 节条款。详见 [MITNC 上游说明](https://github.com/the-shop/mitnc)。
+本项目采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。该许可证允许符合条件的使用者修改、分发和商用， Anthropic 及相关主体与狗不得入内。详见 [MITNC 上游说明](https://github.com/the-shop/mitnc)。
